@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Асық Ату Жарысы Табло</title>
+
+<style>
+    :root{--navy:#061426;--gold:#f2bc47;--cream:#fff7e3;--mint:#46c39a;--sky:#70b9e8}
+    *{box-sizing:border-box}
+    body{width:100%;margin:0;font-family:"DM Sans",sans-serif;color:var(--navy)}
+    .scoreboard-shell{width:100%;min-height:calc(100 * min(var(--vh, 1vh), 1vh));background:radial-gradient(circle at 8% 12%,rgba(255,255,255,.75),transparent 26rem),radial-gradient(circle at 92% 85%,rgba(70,195,154,.18),transparent 25rem),linear-gradient(135deg,#dff5ff,#a9ddf5 58%,#76c3e8);position:relative;isolation:isolate}
+    .scoreboard-shell:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.09;background-image:linear-gradient(30deg,transparent 48%,#f2bc47 49%,#f2bc47 51%,transparent 52%),linear-gradient(150deg,transparent 48%,#f2bc47 49%,#f2bc47 51%,transparent 52%);background-size:58px 100px;z-index:-1}
+    .frame{width:100%;max-width:1500px;margin:auto;padding:18px clamp(12px,2vw,28px) 24px}
+    .title{font-family:"Playfair Display",serif;letter-spacing:-.04em}
+    .rule{height:4px;background:linear-gradient(90deg,transparent,var(--gold),transparent);border-radius:20px}
+    .glass{background:rgba(255,255,255,.67);border:1px solid rgba(242,188,71,.5);box-shadow:0 16px 45px rgba(8,36,67,.14);backdrop-filter:blur(12px)}
+    .board{background:#123e68;color:var(--cream);box-shadow:0 18px 44px rgba(0,0,0,.2);overflow:hidden}
+    .board.b{background:#6b2930}
+    .player{background:rgba(255,255,255,.055);border:2px solid rgba(255,255,255,.1);transition:border-color .2s,background .2s,box-shadow .2s}
+    .player.is-playing{border-color:var(--gold);background:rgba(242,188,71,.13);box-shadow:0 0 22px rgba(242,188,71,.18)}
+    .badge{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:rgba(112,185,232,.16);color:#a9dcff;font-weight:800;flex:none}
+    .b .badge{background:rgba(239,121,94,.17);color:#ffb1a5}
+    .stage{min-height:38px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:var(--cream);border-radius:10px;font-weight:800;transition:background .2s,transform .2s}
+    .stage:hover{transform:translateY(-2px)}
+    .stage.is-done{background:#27866c!important;color:#fff!important;border-color:#78e5b9}
+    .stage.is-active{background:var(--gold)!important;color:var(--navy)!important;border-color:#fff0b8;box-shadow:0 0 18px rgba(242,188,71,.55)}
+    .control{border-radius:10px;padding:9px 13px;font-weight:800;transition:transform .18s,filter .18s}
+    .control:hover{transform:translateY(-2px);filter:brightness(1.08)}
+    button:focus-visible,input:focus-visible{outline:3px solid #f2bc47;outline-offset:3px}
+    .penalty{border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);border-radius:10px;padding:9px 12px;font-weight:800;color:#fff7e3;transition:transform .18s}
+    .penalty:hover{transform:translateY(-2px)}
+    .penalty.yellow.on{background:#f2bc47;color:#061426;border-color:#fff0ab}
+    .penalty.red.on{background:#e75151;color:#fff;border-color:#ffb0a9}
+    .player-warning{display:flex;gap:9px;align-items:center;flex:none}
+    .warning-mark{display:none;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:13px solid #f2bc47;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+    .warning-mark.on{display:inline-block}
+    .indicator{display:none;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800}
+    .indicator.on{display:inline-block}
+    .indicator.yellow{background:#f2bc47;color:#061426}
+    .indicator.red{background:#e75151;color:white}
+    .playing-label{animation:playing-blink 1s steps(2,end) infinite}
+    @keyframes playing-blink{50%{opacity:.25}}
+    .digit{font-variant-numeric:tabular-nums;font-size:clamp(2.8rem,5vw,4.3rem);line-height:1;font-weight:800}
+    .digit.ended{color:#bd3343}
+    @media(max-width:640px){.frame{padding:12px 10px 20px}.control{padding:8px 10px}}
+    @media (min-width:900px) and (min-aspect-ratio:14/9){
+      .frame{max-width:1920px;padding:12px clamp(20px,2.2vw,42px) 14px}
+      header .rule{margin-bottom:.35rem}
+      main{margin-top:.7rem!important}
+      main>section:first-child{padding:10px 16px!important}
+      main>section:first-child .digit{margin:.35rem 0!important;font-size:clamp(2.4rem,4vw,3.5rem)}
+      main>section:first-child .flex{gap:.45rem}
+      main>section:first-child .control{padding:6px 11px}
+      main>section:nth-child(2){gap:.7rem!important;margin-top:.7rem!important}
+      .board>header{padding:10px 16px!important}
+      .board>div{padding:10px 12px!important}
+      .player{padding:8px!important}
+      .player .mt-3{margin-top:.45rem!important}
+      .board .mb-3{margin-bottom:.45rem!important}
+      .board .mt-4{margin-top:.65rem!important}
+      .board .mt-3{margin-top:.45rem!important}
+      .badge{width:30px;height:30px;border-radius:9px}
+      .stage{min-height:30px;padding-top:4px!important;padding-bottom:4px!important}
+      .control{padding:6px 10px}
+      .footer-note{margin-top:.6rem!important}
+    }
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+  </style>
+
+
+
+
+
+<style>
+/* OFFLINE UI: Canva dependencies are replaced by local styles. */
+:root{color-scheme:light}
+body{font-family:"Segoe UI",Arial,sans-serif;line-height:1.35;font-size:15px;color:#061426}
+h1,h2,h3,p{margin-top:0;margin-bottom:0}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(25px,2.35vw,40px);font-weight:800}
+h2{font-size:13px}
+button,input{font:inherit}
+button{cursor:pointer}
+.canva-button{border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;line-height:1.2;white-space:nowrap}
+.canva-input{color:inherit;border:0;outline:none;min-width:0;border-radius:0}
+.canva-input::placeholder{color:rgba(255,255,255,.58);font-weight:500}
+.canva-text{font-weight:600}
+.frame>header{text-align:center}
+.frame>header p:first-of-type{font-size:12px;letter-spacing:1.3px;font-weight:800}
+.frame>header p:last-child{font-family:Georgia,"Times New Roman",serif;font-size:16px;font-weight:700}
+.board header .canva-text{font-family:Georgia,"Times New Roman",serif}
+.board header p.canva-text{font-size:13px;color:#ffd666;font-weight:800}
+.board.b header p.canva-text{color:#ffadb5}
+.board header label{font-size:12px;font-weight:700}
+.board header input{font-family:Georgia,"Times New Roman",serif;font-weight:800;font-size:20px;color:#e4f1fb}
+.board.b header input{color:#ffe8e9}
+.player label{font-family:Georgia,"Times New Roman",serif;font-size:13px;font-weight:800}
+.player input{font-size:12px;font-family:Georgia,"Times New Roman",serif;color:#fff;line-height:1.1}
+.player .playing-label{font-size:11px}
+#timer{font-family:"Segoe UI",Arial,sans-serif}
+#status{font-size:14px}
+#start{background:#43c79a;color:#052a26}
+#pause{background:#f2bc47;color:#061426}
+#timer-reset,#time-minus,#time-plus,#mute{background:#3b5876;color:#fff}
+#finish{background:#6e2e38;color:#fff}
+#new-game{background:#153f66;color:#fff}
+[data-next]{background:#f2bc47;color:#061426}
+[data-clear]{background:#3b5876;color:#fff}
+.board .glass{background:#b4c5d5;color:#061426;box-shadow:none;border:1px solid rgba(242,188,71,.62)}
+.board.b .glass{background:#d7c1c1}
+[data-team-round]{background:#f2bc47}
+.board [data-team='a'][data-score],.board [data-team='b'][data-score]{background:rgba(255,255,255,.09);color:#fff7e3}
+.board [data-team][data-score]:hover{background:rgba(255,255,255,.18)}
+.penalty{font-size:13px}
+.board .stage{font-size:15px}
+.indicator{margin-top:2px;margin-bottom:2px}
+#full-screen{background:rgba(255,255,255,.75);border:1px solid rgba(17,62,106,.24);border-radius:10px;color:#153f66;font-size:12px;padding:6px 10px;font-weight:700}
+.screen-tools{position:absolute;right:20px;top:8px;z-index:5}
+/* Tailwind utility equivalents, locally defined so no CDN is needed. */
+.text-center{text-align:center}.text-xs{font-size:12px}.text-5xl{font-size:48px;line-height:1}
+.text-amber-300{color:#fcd34d}.text-\[\#061426\]{color:#061426}
+.font-bold{font-weight:700}.font-extrabold{font-weight:800}
+.uppercase{text-transform:uppercase}.tracking-wider{letter-spacing:.055em}.tracking-widest{letter-spacing:.12em}
+.leading-tight{line-height:1.12}.tabular-nums{font-variant-numeric:tabular-nums}
+.flex{display:flex}.flex-1{flex:1 1 0%}.flex-wrap{flex-wrap:wrap}.grid{display:grid}
+.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}
+.block{display:block}.hidden{display:none!important}.bg-transparent{background:transparent}.w-full{width:100%}.min-w-0{min-width:0}
+.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}
+.space-y-2>*+*{margin-top:8px}
+.mt-1{margin-top:4px}.mt-2{margin-top:8px}.mt-3{margin-top:12px}.mt-4{margin-top:16px}
+.mb-1{margin-bottom:4px}.mb-2{margin-bottom:8px}.mb-3{margin-bottom:12px}
+.my-2{margin-top:8px;margin-bottom:8px}.mx-auto{margin-right:auto;margin-left:auto}
+.p-3{padding:12px}.p-4{padding:16px}.px-3{padding-left:12px;padding-right:12px}.px-5{padding-left:20px;padding-right:20px}
+.py-1{padding-top:4px;padding-bottom:4px}.py-4{padding-top:16px;padding-bottom:16px}
+.rounded-2xl{border-radius:16px}.rounded-3xl{border-radius:24px}.rounded-full{border-radius:999px}
+.border-b{border-bottom-width:1px;border-bottom-style:solid}
+.border-white\/20{border-color:rgba(255,255,255,.2)}.border-white\/30{border-color:rgba(255,255,255,.3)}
+.max-w-3xl{max-width:768px}
+.board [data-clear]{font-size:12px}
+.board [id$="-yellow-indicator"]{font-size:12px;max-width:100%}
+.board [id$="-red-indicator"]{font-size:12px}
+[data-team] [data-stage]{touch-action:manipulation}
+[data-penalty='yellow']{border-color:#f2bc47}.penalty.red{border-color:#e88b95}
+[data-team='a'][data-score], [data-team='b'][data-score]{font-size:14px}
+[data-template-id='team-a-round'],[data-template-id='team-b-round']{font-size:12px}
+.board header span.canva-tag{background:#f2bc47;color:#071b2e;white-space:nowrap}
+.board.b header span.canva-tag{background:#70b9e8;color:#071b2e}
+@media(min-width:640px){.sm\:p-4{padding:16px}}
+@media(min-width:900px){.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.screen-tools{position:static;text-align:center;padding-top:6px}.player .playing-label{font-size:9px}.board header input{font-size:18px}}
+@media (min-width:900px) and (min-aspect-ratio:14/9){
+  .frame{max-width:1920px;padding:8px clamp(20px,2.2vw,42px) 12px}
+  .frame>header h1{font-size:clamp(23px,2.1vw,34px)}
+  .frame>header p:first-of-type{font-size:10px}
+  .frame>header p:last-child{font-size:13px}
+  .board>header{padding:10px 14px!important}
+  .board>div{padding:10px 12px!important}
+  .board header input{font-size:17px}
+  .board .glass{padding:10px 12px}
+  .board output{font-size:40px}
+  .player label{font-size:12px}
+  .player input{font-size:11px}
+  .player .playing-label{font-size:10px}
+  .board [data-clear]{font-size:10px}
+  #status{font-size:12px;margin-top:6px}
+  .control{font-size:12px}
+  .screen-tools{top:5px}
+}
+@media(min-width:900px) and (max-height:850px){
+  .frame{padding-top:5px;padding-bottom:5px}
+  .frame>header h1{font-size:26px;line-height:1.02}
+  .frame>header p:first-of-type{font-size:9px;margin:0}
+  .frame>header p:last-child{font-size:12px;margin-top:2px}
+  .frame>header .rule{height:2px;margin-bottom:4px}
+  main{margin-top:6px!important}
+  main>section:first-child{padding:7px 12px!important}
+  main>section:first-child h2{font-size:11px}
+  main>section:first-child .digit{font-size:39px;line-height:1;margin:3px 0!important}
+  main>section:first-child .control{padding:5px 8px;font-size:11px}
+  main>section:first-child .flex{gap:5px}
+  #status{font-size:11px;margin-top:4px}
+  main>section:nth-child(2){margin-top:7px!important;gap:9px!important}
+  .board>header{padding:7px 12px!important}
+  .board header p.canva-text{font-size:10px}
+  .board header label{font-size:10px}
+  .board header input{font-size:15px;padding-top:2px;padding-bottom:2px}
+  .board>div{padding:7px 10px!important}
+  .board .glass{padding:7px 10px;margin-bottom:7px}
+  .board .glass .canva-text{font-size:10px}
+  .board .glass output{font-size:34px;line-height:1.05}
+  .board .glass button{padding:5px 6px;font-size:9px}
+  .board .space-y-2>*+*{margin-top:5px}
+  .player{padding:6px!important;border-radius:12px}
+  .player .badge{height:27px;width:27px;font-size:12px}
+  .player .flex{gap:6px}
+  .player label{font-size:11px;line-height:1}
+  .player input{font-size:10px;line-height:1;padding-top:1px;padding-bottom:1px}
+  .player .mt-3{margin-top:4px!important}
+  .player .stage{min-height:27px;font-size:11px;padding:4px 0!important;border-radius:8px}
+  .player .grid{gap:5px}
+  .board .mt-4{margin-top:7px!important}
+  .board .mt-3{margin-top:6px!important}
+  .board .stage{min-height:26px}
+  .board .control{padding:5px 7px;font-size:11px}
+  .board .penalty{padding:5px 7px;font-size:11px}
+  .frame>footer{margin-top:4px;font-size:10px}
+}
+
+</style></head>
+<body data-template-id="__page-root">
+<div class="scoreboard-shell"><div class="screen-tools"><button aria-label="Толық экранға шығару" id="full-screen" type="button">⛶ Толық экран</button></div>
+<div class="frame">
+<header class="text-center">
+<div class="rule mb-2"></div>
+<p class="canva-text uppercase tracking-widest font-bold mb-1">КОМАНДАЛЫҚ ЖАРЫС · БЕС АСЫҚ</p>
+<h1 class="canva-text title leading-tight">Асық ату жарысы</h1>
+<p class="canva-text mt-1">Кезеңді, ұпайды және ескерту белгілерін бақылаңыз</p>
+</header>
+<main class="mt-4">
+<section aria-label="Ойын уақыты" class="glass rounded-3xl p-4 text-center max-w-3xl mx-auto">
+<h2 class="canva-text uppercase tracking-widest font-bold">ОЙЫН УАҚЫТЫ</h2>
+<div aria-live="off" class="digit my-2" id="timer" role="timer">
+       10:00
+      </div>
+<div class="flex flex-wrap justify-center gap-2">
+<button class="canva-button control" id="start" type="button">Бастау</button> <button class="canva-button control" id="pause" type="button">Үзіліс</button> <button class="canva-button control" id="timer-reset" type="button">Уақытты қалпына келтіру</button> <button class="canva-button control" id="time-minus" type="button">−1 мин</button> <button class="canva-button control" id="time-plus" type="button">+1 мин</button> <button class="canva-button control" id="finish" type="button">Ойынды аяқтау</button> <button class="canva-button control" id="mute" type="button">Дыбысты тоқтату</button> <button class="canva-button control" id="new-game" type="button">Жаңа ойын</button>
+</div>
+<p aria-live="polite" class="font-bold mt-3" id="status" role="status">Ойын бастауға дайын</p>
+</section>
+<section aria-label="Командалар" class="grid lg:grid-cols-2 gap-4 mt-4">
+<section aria-label="1-команда" class="canva-panel board rounded-3xl">
+<header class="px-5 py-4 border-b border-white/20">
+<div class="flex items-center justify-between gap-2">
+<p class="canva-text uppercase tracking-widest">1-КОМАНДА</p><span class="canva-tag rounded-full px-3 py-1 text-xs font-extrabold">1-АЙНАЛЫМ</span>
+</div><label class="canva-text block mt-2" for="team-a-name">Команда атауы</label> <input aria-label="1-команда атауы" autocomplete="off" class="canva-input bg-transparent w-full border-b border-white/30 font-extrabold py-1" id="team-a-name" type="text" value="1 команда"/>
+</header>
+<div class="p-3 sm:p-4">
+<div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 mb-3 text-[#061426]">
+<div>
+<p class="canva-text uppercase tracking-wider font-bold">ЖАЛПЫ ҰПАЙ</p><output aria-live="polite" class="block text-5xl font-extrabold tabular-nums" id="total-a">0</output>
+</div><button class="canva-button control" data-clear="a" type="button">Ұпайды 0-ге түсіру</button>
+</div>
+<div aria-label="1-команда белгілері" class="flex flex-wrap gap-2 mb-3">
+<span class="canva-tag indicator yellow" id="a-yellow-indicator"></span> <span class="canva-tag indicator red" id="a-red-indicator">ҚЫЗЫЛ ШЕТТЕТУ</span>
+</div>
+<div class="space-y-2">
+<article class="player rounded-2xl p-3 is-playing" data-player="a-1">
+<div class="flex items-center gap-3"><span class="badge">1</span> <span aria-label="Сары ескерту" class="canva-tag player-warning"><span class="warning-mark"></span><span class="warning-mark"></span></span>
+<div class="min-w-0 flex-1"><label class="canva-text block" for="a-player-1">1-ойыншы</label><input aria-label="1-команда 1-ойыншы" autocomplete="off" class="canva-input bg-transparent border-b border-white/20 w-full font-bold" id="a-player-1" placeholder="Ойыншының аты" type="text"/>
+</div><span class="playing-label text-amber-300 text-xs font-extrabold">● ОЙНАП ЖАТЫР</span>
+</div>
+<div class="grid grid-cols-4 gap-2 mt-3"><button aria-pressed="true" class="canva-button stage is-active" data-stage="1" data-team="a" type="button">1</button><button aria-pressed="false" class="canva-button stage" data-stage="2" data-team="a" type="button">2</button><button aria-pressed="false" class="canva-button stage" data-stage="3" data-team="a" type="button">3</button><button aria-pressed="false" class="canva-button stage" data-stage="4" data-team="a" type="button">4</button>
+</div>
+</article>
+<article class="player rounded-2xl p-3" data-player="a-2">
+<div class="flex items-center gap-3"><span class="badge">2</span> <span aria-label="Сары ескерту" class="canva-tag player-warning"><span class="warning-mark"></span><span class="warning-mark"></span></span>
+<div class="min-w-0 flex-1"><label class="canva-text block" for="a-player-2">2-ойыншы</label><input aria-label="1-команда 2-ойыншы" autocomplete="off" class="canva-input bg-transparent border-b border-white/20 w-full font-bold" id="a-player-2" placeholder="Ойыншының аты" type="text"/>
+</div><span class="playing-label hidden text-amber-300 text-xs font-extrabold">● ОЙНАП ЖАТЫР</span>
+</div>
+<div class="grid grid-cols-4 gap-2 mt-3"><button aria-pressed="false" class="canva-button stage" data-stage="5" data-team="a" type="button">5</button><button aria-pressed="false" class="canva-button stage" data-stage="6" data-team="a" type="button">6</button><button aria-pressed="false" class="canva-button stage" data-stage="7" data-team="a" type="button">7</button><button aria-pressed="false" class="canva-button stage" data-stage="8" data-team="a" type="button">8</button>
+</div>
+</article>
+<article class="player rounded-2xl p-3" data-player="a-3">
+<div class="flex items-center gap-3"><span class="badge">3</span> <span aria-label="Сары ескерту" class="canva-tag player-warning"><span class="warning-mark"></span><span class="warning-mark"></span></span>
+<div class="min-w-0 flex-1"><label class="canva-text block" for="a-player-3">3-ойыншы</label><input aria-label="1-команда 3-ойыншы" autocomplete="off" class="canva-input bg-transparent border-b border-white/20 w-full font-bold" id="a-player-3" placeholder="Ойыншының аты" type="text"/>
+</div><span class="playing-label hidden text-amber-300 text-xs font-extrabold">● ОЙНАП ЖАТЫР</span>
+</div>
+<div class="grid grid-cols-4 gap-2 mt-3"><button aria-pressed="false" class="canva-button stage" data-stage="9" data-team="a" type="button">9</button><button aria-pressed="false" class="canva-button stage" data-stage="10" data-team="a" type="button">10</button><button aria-pressed="false" class="canva-button stage" data-stage="11" data-team="a" type="button">11</button><button aria-pressed="false" class="canva-button stage" data-stage="12" data-team="a" type="button">12</button>
+</div>
+</article>
+</div>
+<div class="flex flex-wrap gap-2 mt-4">
+<button class="canva-button control" data-next="a" type="button">Келесі кезең →</button> <button class="canva-button stage px-3" data-score="10" data-team="a" type="button">+10</button> <button class="canva-button stage px-3" data-score="20" data-team="a" type="button">+20</button> <button class="canva-button stage px-3" data-score="30" data-team="a" type="button">+30</button> <button class="canva-button stage px-3" data-score="40" data-team="a" type="button">+40</button> <button class="canva-button stage px-3" data-score="50" data-team="a" type="button">+50</button>
+</div>
+<div class="flex flex-wrap gap-2 mt-3">
+<button aria-pressed="false" class="canva-button penalty yellow" data-penalty="yellow" data-team="a" type="button">🟨 Сары ескерту</button> <button aria-pressed="false" class="canva-button penalty red" data-penalty="red" data-team="a" type="button">🟥 Қызыл шеттету</button>
+</div>
+</div>
+</section>
+<section aria-label="2-команда" class="canva-panel board b rounded-3xl">
+<header class="px-5 py-4 border-b border-white/20">
+<div class="flex items-center justify-between gap-2">
+<p class="canva-text uppercase tracking-widest">2-КОМАНДА</p><span class="canva-tag rounded-full px-3 py-1 text-xs font-extrabold">1-АЙНАЛЫМ</span>
+</div><label class="canva-text block mt-2" for="team-b-name">Команда атауы</label> <input aria-label="2-команда атауы" autocomplete="off" class="canva-input bg-transparent w-full border-b border-white/30 font-extrabold py-1" id="team-b-name" type="text" value="2 команда"/>
+</header>
+<div class="p-3 sm:p-4">
+<div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 mb-3 text-[#061426]">
+<div>
+<p class="canva-text uppercase tracking-wider font-bold">ЖАЛПЫ ҰПАЙ</p><output aria-live="polite" class="block text-5xl font-extrabold tabular-nums" id="total-b">0</output>
+</div><button class="canva-button control" data-clear="b" type="button">Ұпайды 0-ге түсіру</button>
+</div>
+<div aria-label="2-команда белгілері" class="flex flex-wrap gap-2 mb-3">
+<span class="canva-tag indicator yellow" id="b-yellow-indicator"></span> <span class="canva-tag indicator red" id="b-red-indicator">ҚЫЗЫЛ ШЕТТЕТУ</span>
+</div>
+<div class="space-y-2">
+<article class="player rounded-2xl p-3 is-playing" data-player="b-1">
+<div class="flex items-center gap-3"><span class="badge">1</span> <span aria-label="Сары ескерту" class="canva-tag player-warning"><span class="warning-mark"></span><span class="warning-mark"></span></span>
+<div class="min-w-0 flex-1"><label class="canva-text block" for="b-player-1">1-ойыншы</label><input aria-label="2-команда 1-ойыншы" autocomplete="off" class="canva-input bg-transparent border-b border-white/20 w-full font-bold" id="b-player-1" placeholder="Ойыншының аты" type="text"/>
+</div><span class="playing-label text-amber-300 text-xs font-extrabold">● ОЙНАП ЖАТЫР</span>
+</div>
+<div class="grid grid-cols-4 gap-2 mt-3"><button aria-pressed="true" class="canva-button stage is-active" data-stage="1" data-team="b" type="button">1</button><button aria-pressed="false" class="canva-button stage" data-stage="2" data-team="b" type="button">2</button><button aria-pressed="false" class="canva-button stage" data-stage="3" data-team="b" type="button">3</button><button aria-pressed="false" class="canva-button stage" data-stage="4" data-team="b" type="button">4</button>
+</div>
+</article>
+<article class="player rounded-2xl p-3" data-player="b-2">
+<div class="flex items-center gap-3"><span class="badge">2</span> <span aria-label="Сары ескерту" class="canva-tag player-warning"><span class="warning-mark"></span><span class="warning-mark"></span></span>
+<div class="min-w-0 flex-1"><label class="canva-text block" for="b-player-2">2-ойыншы</label><input aria-label="2-команда 2-ойыншы" autocomplete="off" class="canva-input bg-transparent border-b border-white/20 w-full font-bold" id="b-player-2" placeholder="Ойыншының аты" type="text"/>
+</div><span class="playing-label hidden text-amber-300 text-xs font-extrabold">● ОЙНАП ЖАТЫР</span>
+</div>
+<div class="grid grid-cols-4 gap-2 mt-3"><button aria-pressed="false" class="canva-button stage" data-stage="5" data-team="b" type="button">5</button><button aria-pressed="false" class="canva-button stage" data-stage="6" data-team="b" type="button">6</button><button aria-pressed="false" class="canva-button stage" data-stage="7" data-team="b" type="button">7</button><button aria-pressed="false" class="canva-button stage" data-stage="8" data-team="b" type="button">8</button>
+</div>
+</article>
+<article class="player rounded-2xl p-3" data-player="b-3">
+<div class="flex items-center gap-3"><span class="badge">3</span> <span aria-label="Сары ескерту" class="canva-tag player-warning"><span class="warning-mark"></span><span class="warning-mark"></span></span>
+<div class="min-w-0 flex-1"><label class="canva-text block" for="b-player-3">3-ойыншы</label><input aria-label="2-команда 3-ойыншы" autocomplete="off" class="canva-input bg-transparent border-b border-white/20 w-full font-bold" id="b-player-3" placeholder="Ойыншының аты" type="text"/>
+</div><span class="playing-label hidden text-amber-300 text-xs font-extrabold">● ОЙНАП ЖАТЫР</span>
+</div>
+<div class="grid grid-cols-4 gap-2 mt-3"><button aria-pressed="false" class="canva-button stage" data-stage="9" data-team="b" type="button">9</button><button aria-pressed="false" class="canva-button stage" data-stage="10" data-team="b" type="button">10</button><button aria-pressed="false" class="canva-button stage" data-stage="11" data-team="b" type="button">11</button><button aria-pressed="false" class="canva-button stage" data-stage="12" data-team="b" type="button">12</button>
+</div>
+</article>
+</div>
+<div class="flex flex-wrap gap-2 mt-4">
+<button class="canva-button control" data-next="b" type="button">Келесі кезең →</button> <button class="canva-button stage px-3" data-score="10" data-team="b" type="button">+10</button> <button class="canva-button stage px-3" data-score="20" data-team="b" type="button">+20</button> <button class="canva-button stage px-3" data-score="30" data-team="b" type="button">+30</button> <button class="canva-button stage px-3" data-score="40" data-team="b" type="button">+40</button> <button class="canva-button stage px-3" data-score="50" data-team="b" type="button">+50</button>
+</div>
+<div class="flex flex-wrap gap-2 mt-3">
+<button aria-pressed="false" class="canva-button penalty yellow" data-penalty="yellow" data-team="b" type="button">🟨 Сары ескерту</button> <button aria-pressed="false" class="canva-button penalty red" data-penalty="red" data-team="b" type="button">🟥 Қызыл шеттету</button>
+</div>
+</div>
+</section>
+</section>
+</main>
+<footer class="text-center mt-4">
+<p class="canva-text">Асық ату жарысы · Интернетсіз жұмыс істейтін табло</p>
+</footer>
+</div>
+</div>
+<script>
+  const state = {
+    seconds:600, running:false, finished:false, interval:null, audio:null, sirenTimer:null,
+    deadline:0,turn:'a',teams:{a:{score:0,stage:1,round:1,yellow:[0,0,0],red:false},b:{score:0,stage:1,round:1,yellow:[0,0,0],red:false}}
+  };
+  const $ = id => document.getElementById(id);
+  function setStatus(message){$('status').textContent=message}
+  function renderTime(){
+    $('timer').textContent=String(Math.floor(state.seconds/60)).padStart(2,'0')+':'+String(state.seconds%60).padStart(2,'0');
+    $('timer').classList.toggle('ended',state.finished);
+  }
+  function stopClock(){if(state.running&&state.deadline){state.seconds=Math.max(0,Math.ceil((state.deadline-Date.now())/1000));renderTime()}clearInterval(state.interval);state.interval=null;state.running=false;state.deadline=0}
+  function adjustTime(delta){
+    if(state.running||state.finished)return;
+    state.seconds=Math.max(0,Math.min(3600,state.seconds+delta));
+    renderTime();
+    setStatus('Ойын уақыты өзгертілді');
+  }
+  function stopSiren(){
+    clearTimeout(state.sirenTimer);
+    if(state.audio){
+      try{state.audio.close()}catch(e){}
+       state.audio=null
+    }
+  }
+  function prepareAudio(){
+    try{
+      const C=window.AudioContext||window.webkitAudioContext;
+      if(C&&(!state.audio||state.audio.state==='closed')) state.audio=new C();
+      if(state.audio&&state.audio.state==='suspended') state.audio.resume();
+    }catch(e){}
+  }
+  function soundSiren(){
+    stopSiren();
+    prepareAudio();
+    const ctx=state.audio;
+    if(!ctx)return;
+    const master=ctx.createGain(),now=ctx.currentTime;
+    master.gain.setValueAtTime(.0001,now);
+    master.gain.linearRampToValueAtTime(.72,now+.06);
+    master.gain.exponentialRampToValueAtTime(.0001,now+6.2);
+    master.connect(ctx.destination);
+    // Ойын соңына арналған анық әрі көңілді жеңіс фанфары.
+    const melody=[392,523.25,659.25,783.99,659.25,783.99,1046.5,783.99,659.25,523.25,392];
+    melody.forEach((frequency,i)=>{
+      const t=now+i*.34;
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type='sawtooth';
+      osc.frequency.setValueAtTime(frequency,t);
+      osc.frequency.exponentialRampToValueAtTime(frequency*.98,t+.24);
+      gain.gain.setValueAtTime(.0001,t);
+      gain.gain.linearRampToValueAtTime(.34,t+.018);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.28);
+      osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.3);
+    });
+    [392,523.25,659.25].forEach(frequency=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type='triangle';osc.frequency.value=frequency;
+      gain.gain.setValueAtTime(.0001,now+3.4);
+      gain.gain.linearRampToValueAtTime(.22,now+3.48);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+6.1);
+      osc.connect(gain);gain.connect(master);osc.start(now+3.4);osc.stop(now+6.15);
+    });
+    state.sirenTimer=setTimeout(stopSiren,6500);
+  }
+  function finishGame(){
+    if(state.finished)return;
+    stopClock();state.finished=true;renderTime();renderTeam('a');renderTeam('b');setStatus('Ойын аяқталды');soundSiren();
+  }
+  function renderTeam(team){
+    const s=state.teams[team];
+    $('total-'+team).textContent=s.score;
+    document.querySelectorAll('[data-player^="'+team+'-"]').forEach(card=>{
+      const player=Number(card.dataset.player.split('-')[1]);
+      const warning=card.querySelector('.player-warning');
+      warning.querySelectorAll('.warning-mark').forEach((mark,index)=>mark.classList.toggle('on',index<s.yellow[player-1]));
+      warning.setAttribute('aria-label',s.yellow[player-1]+' сары ескерту');
+    });
+    const roundLabel=document.querySelector('[data-template-id="team-'+team+'-round"]');
+    if(roundLabel)roundLabel.textContent=s.round+'-АЙНАЛЫМ';
+    document.querySelectorAll('[data-team="'+team+'"][data-stage]').forEach(btn=>{
+      const n=Number(btn.dataset.stage);
+      btn.classList.toggle('is-active',n===s.stage);
+      btn.classList.toggle('is-done',n<s.stage);
+      btn.setAttribute('aria-pressed',String(n===s.stage));
+    });
+    document.querySelectorAll('[data-player^="'+team+'-"]').forEach(card=>{
+      const playing=team===state.turn&&Number(card.dataset.player.split('-')[1])===Math.ceil(s.stage/4);
+      card.classList.toggle('is-playing',playing);
+      card.querySelector('.playing-label').classList.toggle('hidden',!playing||!state.running);
+    });
+    for(const type of ['yellow','red']){
+      const active=type==='yellow'?s.yellow.reduce((sum,count)=>sum+count,0):s[type];
+      const btn=document.querySelector('[data-team="'+team+'"][data-penalty="'+type+'"]');
+      btn.classList.toggle('on',Boolean(active));
+      btn.setAttribute('aria-pressed',String(Boolean(active)));
+      const indicator=$(team+'-'+type+'-indicator');
+      indicator.classList.toggle('on',Boolean(active));
+      if(type==='yellow') indicator.textContent=active?'⚠️'.repeat(active):'';
+    }
+  }
+  $('start').addEventListener('click',()=>{
+    prepareAudio();
+    if(state.running)return;
+    if(state.finished){setStatus('Жаңа ойын батырмасын басыңыз');return}
+    state.running=true;state.deadline=Date.now()+state.seconds*1000;
+     setStatus('Ойын жүріп жатыр');renderTeam('a');renderTeam('b');
+     state.interval=setInterval(()=>{
+       state.seconds=Math.max(0,Math.ceil((state.deadline-Date.now())/1000));
+       renderTime();
+       if(state.seconds===0)finishGame();
+     },200);
+  });
+  $('pause').addEventListener('click',()=>{if(!state.finished){stopClock();renderTeam('a');renderTeam('b');setStatus('Үзіліс')}});
+  $('timer-reset').addEventListener('click',()=>{
+    stopClock();stopSiren();state.seconds=600;state.finished=false;renderTime();renderTeam('a');renderTeam('b');setStatus('Уақыт қалпына келтірілді');
+  });
+  $('time-minus').addEventListener('click',()=>adjustTime(-60));
+  $('time-plus').addEventListener('click',()=>adjustTime(60));
+  $('finish').addEventListener('click',()=>{prepareAudio();finishGame()});
+  $('mute').addEventListener('click',()=>{stopSiren();setStatus('Дыбыс тоқтатылды')});
+  $('new-game').addEventListener('click',()=>{
+    stopClock();stopSiren();state.seconds=600;state.finished=false;
+    for(const t of ['a','b'])state.teams[t]={score:0,stage:1,round:1,yellow:[0,0,0],red:false};
+    state.turn='a';
+    renderTime();renderTeam('a');renderTeam('b');setStatus('Жаңа ойын бастауға дайын');
+  });
+  document.querySelectorAll('[data-stage]').forEach(btn=>btn.addEventListener('click',()=>{
+    if(state.finished)return;const t=btn.dataset.team;state.turn=t;state.teams[t].stage=Number(btn.dataset.stage);renderTeam('a');renderTeam('b');
+  }));
+  document.querySelectorAll('[data-next]').forEach(btn=>btn.addEventListener('click',()=>{
+    if(state.finished)return;const t=btn.dataset.next;state.turn=t;
+    if(state.teams[t].stage<12){
+      state.teams[t].stage+=1;
+    }else{
+      state.teams[t].stage=1;
+      state.teams[t].round+=1;
+    }
+    renderTeam('a');renderTeam('b');
+  }));
+  document.querySelectorAll('[data-score]').forEach(btn=>btn.addEventListener('click',()=>{
+    if(state.finished)return;const t=btn.dataset.team;state.teams[t].score+=Number(btn.dataset.score);renderTeam(t);
+  }));
+  document.querySelectorAll('[data-clear]').forEach(btn=>btn.addEventListener('click',()=>{
+    if(state.finished)return;const t=btn.dataset.clear;state.teams[t].score=0;renderTeam(t);setStatus('Команданың ұпайы 0-ге түсірілді');
+  }));
+  document.querySelectorAll('[data-penalty]').forEach(btn=>btn.addEventListener('click',()=>{
+    if(state.finished)return;const t=btn.dataset.team,type=btn.dataset.penalty;
+    if(type==='yellow'){
+      const player=Math.ceil(state.teams[t].stage/4)-1;
+      state.teams[t].yellow[player]=(state.teams[t].yellow[player]+1)%3;
+    }else{
+      state.teams[t][type]=!state.teams[t][type];
+      if(state.teams[t][type]){
+        renderTeam(t);
+        finishGame();
+        return;
+      }
+    }
+    renderTeam(t);
+  }));
+  renderTime();renderTeam('a');renderTeam('b');
+
+   const fullBtn=document.getElementById('full-screen');
+   if(fullBtn){fullBtn.addEventListener('click',()=>{ if(document.fullscreenElement){document.exitFullscreen()}else if(document.documentElement.requestFullscreen){document.documentElement.requestFullscreen()} });}
+   document.addEventListener('fullscreenchange',()=>{if(fullBtn)fullBtn.textContent=document.fullscreenElement?'⤢ Экраннан шығу':'⛶ Толық экран'});
+   </script>
+</body>
+</html>
